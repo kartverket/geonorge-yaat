@@ -1,22 +1,22 @@
 .PHONY: dev backend backend-clean test test-r frontend install fmt fmt-backend lint-backend
 
 run:
-	./gradlew run
+	cd app && ./gradlew run
 
 clean:
-	./gradlew clean run
+	cd app && ./gradlew clean run
 
 test:
-	./gradlew test
+	cd app && ./gradlew test
 
 test-r:
-	./gradlew test --rerun
+	cd app && ./gradlew test --rerun
 
 fmt:
-	./gradlew ktlintFormat
+	cd app && ./gradlew ktlintFormat
 
 lint:
-	./gradlew ktlintCheck
+	cd app && ./gradlew ktlintCheck
 
 flint:
-	./gradlew ktlintFormat &&  ./gradlew ktlintCheck
+	cd app && ./gradlew ktlintFormat &&  ./gradlew ktlintCheck

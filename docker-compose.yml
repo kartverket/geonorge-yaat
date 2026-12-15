@@ -1,0 +1,16 @@
+services:
+  yaat:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+      args:
+        - RUN_VERIFICATIONS=false
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    # env_file:
+    #   - .env
+    develop:
+      watch:
+        - path: .
+          action: rebuild

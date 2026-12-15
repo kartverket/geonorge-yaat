@@ -7,7 +7,8 @@ import io.ktor.server.routing.routing
 fun Application.configureRouting() {
     routing {
         get("/") {
-            call.respondText("""
+            call.respondText(
+                """
        **** Y A A S  Q U E E N ****
 
                  .-“”"“-.
@@ -30,7 +31,8 @@ fun Application.configureRouting() {
             ‘----------------’
 
          SLAY THE GEOSPATIAL DATA                        
-            """)
+            """,
+            )
         }
     }
 }

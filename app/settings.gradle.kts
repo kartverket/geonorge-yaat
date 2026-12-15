@@ -19,4 +19,3 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "geonorge-yaat"
-include("app")
