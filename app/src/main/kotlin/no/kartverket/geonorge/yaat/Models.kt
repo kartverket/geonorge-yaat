@@ -18,4 +18,12 @@ data class Data(
 @Serializable
 data class Metadata(
     val id: String,
+    val protectionRules: List<ProtectionRule>,
+)
+
+@Serializable
+data class ProtectionRule(
+    val id: String,
+    val policy: Policy,
+    val dataId: String?,
 )

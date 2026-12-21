@@ -62,7 +62,12 @@ class ApiTest {
     @Test
     fun getsMetadataById() =
         api {
-            assertTrue(get("/metadata/$metadataId").bodyAsText().contains(metadataId))
+            val body = get("/metadata/$metadataId").bodyAsText()
+            assertTrue(body.contains("\"id\":\"$ruleWithData\""), body)
+            assertTrue(body.contains("\"id\":\"$ruleWithoutData\""), body)
+            assertTrue(body.contains("\"policy\":{\"id\":\"$policyId\",\"name\":\"p\"}"), body)
+            assertTrue(body.contains("\"dataId\":\"$dataId\""), body)
+            assertTrue(body.contains("\"dataId\":null"), body)
             assertEquals(HttpStatusCode.NotFound, get("/metadata/00000000-0000-0000-0000-0000000000ff").status)
             assertEquals(HttpStatusCode.BadRequest, get("/metadata/not-a-uuid").status)
         }

@@ -29,8 +29,21 @@ class Repository(
                 .selectAll()
                 .where { MetadataEntries.id eq id }
                 .singleOrNull()
-                ?.toMetadata()
+                ?.let { Metadata(it[MetadataEntries.id].toString(), protectionRulesFor(id)) }
         }
+
+    private fun protectionRulesFor(metadataId: Uuid): List<ProtectionRule> =
+        ProtectionRules
+            .join(Policies, JoinType.INNER, ProtectionRules.policyId, Policies.id)
+            .selectAll()
+            .where { ProtectionRules.metadataId eq metadataId }
+            .map {
+                ProtectionRule(
+                    id = it[ProtectionRules.id].toString(),
+                    policy = it.toPolicy(),
+                    dataId = it[ProtectionRules.dataId]?.toString(),
+                )
+            }
 
     private fun organisationsFor(dataIds: List<Uuid>): Map<Uuid, List<String>> =
         if (dataIds.isEmpty()) {
@@ -48,6 +61,4 @@ class Repository(
 
     private fun ResultRow.toData(orgs: Map<Uuid, List<String>>) =
         Data(this[DataEntries.id].toString(), this[DataEntries.name], orgs[this[DataEntries.id]].orEmpty())
-
-    private fun ResultRow.toMetadata() = Metadata(this[MetadataEntries.id].toString())
 }

@@ -19,6 +19,14 @@ object MetadataEntries : Table("metadata") {
     override val primaryKey = PrimaryKey(id)
 }
 
+object ProtectionRules : Table("protection_rule") {
+    val id = uuid("id")
+    val policyId = uuid("policy_id").references(Policies.id)
+    val dataId = uuid("data_id").references(DataEntries.id).nullable()
+    val metadataId = uuid("metadata_id").references(MetadataEntries.id)
+    override val primaryKey = PrimaryKey(id)
+}
+
 object Organisations : Table("organisation") {
     val id = uuid("id")
     val orgnumber = text("orgnumber")
