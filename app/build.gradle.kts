@@ -42,8 +42,22 @@ dependencies {
 
     implementation(ktorLibs.server.core)
     implementation(ktorLibs.server.netty)
+    implementation(ktorLibs.server.contentNegotiation)
+    implementation(ktorLibs.server.statusPages)
+    implementation(ktorLibs.server.swagger)
+    implementation(ktorLibs.server.routingOpenapi)
+    implementation(ktorLibs.serialization.kotlinx.json)
+
+    implementation(libs.exposed.core)
+    implementation(libs.exposed.jdbc)
+    implementation(libs.hikari)
+    implementation(libs.postgresql)
+    implementation(libs.flyway.core)
+    runtimeOnly(libs.flyway.postgresql)
+    runtimeOnly(libs.logback.classic)
 
     testImplementation(kotlin("test"))
     testImplementation(ktorLibs.server.testHost)
     testImplementation(ktorLibs.client.mock)
+    testImplementation(libs.testcontainers.postgresql)
 }
