@@ -1,0 +1,19 @@
+{
+  "organisations": ["974760673", "971526920"],
+  "policies": [
+    { "name": "organization_check" }
+  ],
+  "data": [
+    { "name": "norge-digitalt", "organisations": ["974760673", "971526920"] }
+  ],
+  "metadata": [
+    "8252baea-5bad-428b-8f18-fe236fa4ced6"
+  ],
+  "protectionRules": [
+    {
+      "policy": "organization_check",
+      "data": "norge-digitalt",
+      "metadata": "8252baea-5bad-428b-8f18-fe236fa4ced6"
+    }
+  ]
+}

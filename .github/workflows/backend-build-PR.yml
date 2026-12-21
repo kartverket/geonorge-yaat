@@ -42,8 +42,8 @@ jobs:
         id: build_image
         uses: docker/build-push-action@v7
         with:
-          context: .
-          file: ./Dockerfile
+          context: ./app
+          file: ./app/Dockerfile
           push: false
           build-args: |
             RUN_VERIFICATIONS=true

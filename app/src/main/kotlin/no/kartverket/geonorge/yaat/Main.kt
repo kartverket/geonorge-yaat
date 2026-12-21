@@ -5,6 +5,6 @@ import io.ktor.server.netty.Netty
 
 fun main() {
     embeddedServer(Netty, port = 8080) {
-        configureRouting()
+        configureRouting(ExposedRepository(connectDatabase(DatabaseConfig.fromEnv())))
     }.start(wait = true)
 }

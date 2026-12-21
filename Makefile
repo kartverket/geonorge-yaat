@@ -1,4 +1,4 @@
-.PHONY: dev backend backend-clean test test-r frontend install fmt fmt-backend lint-backend
+.PHONY: dev backend backend-clean test test-r frontend install fmt fmt-backend lint-backend seed
 
 run:
 	cd app && ./gradlew run
@@ -20,3 +20,6 @@ lint:
 
 flint:
 	cd app && ./gradlew ktlintFormat &&  ./gradlew ktlintCheck
+
+seed:
+	./scripts/seed.sh
