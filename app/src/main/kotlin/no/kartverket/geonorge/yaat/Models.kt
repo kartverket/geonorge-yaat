@@ -12,6 +12,7 @@ data class Policy(
 data class Data(
     val id: String,
     val name: String,
+    val organisations: List<String>,
 )
 
 @Serializable

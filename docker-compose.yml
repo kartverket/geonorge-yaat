@@ -8,6 +8,8 @@ services:
       POSTGRES_PASSWORD: yaat
     ports:
       - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U yaat -d yaat"]
       interval: 5s
@@ -36,3 +38,6 @@ services:
       watch:
         - path: .
           action: rebuild
+
+volumes:
+  pgdata:

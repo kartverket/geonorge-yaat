@@ -34,6 +34,7 @@ fun Application.configureRouting(repository: Repository) {
             info = OpenApiInfo("YAAT API", "1.0.0")
             source = OpenApiDocSource.Routing(ContentType.Application.Json) { routingRoot.descendants() }
         }
+        get("/swagger/index.html") { call.respondRedirect("/swagger") }
         resource("/policies", repository::policies, repository::policy)
         resource("/data", repository::data, repository::data)
         resource("/metadata", repository::metadata, repository::metadata)

@@ -26,6 +26,13 @@ class ApiTest {
                         """
                         INSERT INTO policy VALUES ('00000000-0000-0000-0000-000000000001', 'p');
                         INSERT INTO data VALUES ('00000000-0000-0000-0000-000000000002', 'd');
+                        INSERT INTO organisation (id, orgnumber) VALUES
+                          ('00000000-0000-0000-0000-0000000000a1', '999999999'),
+                          ('00000000-0000-0000-0000-0000000000a2', '111111111');
+                        INSERT INTO organisation (orgnumber) VALUES ('222222222');
+                        INSERT INTO data_organisation VALUES
+                          ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a1'),
+                          ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a2');
                         INSERT INTO metadata VALUES ('00000000-0000-0000-0000-000000000003');
                         INSERT INTO protection_rule VALUES
                           ('00000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000001',
@@ -49,7 +56,8 @@ class ApiTest {
         api {
             assertTrue(get("/policies").bodyAsText().contains("\"name\":\"p\""))
             assertTrue(get("/policies/$policyId").bodyAsText().contains(policyId))
-            assertTrue(get("/data/$dataId").bodyAsText().contains("\"name\":\"d\""))
+            assertTrue(get("/data/$dataId").bodyAsText().contains("\"organisations\":[\"111111111\",\"999999999\"]"))
+            assertTrue(get("/data").bodyAsText().contains("\"organisations\":[\"111111111\",\"999999999\"]"))
             assertTrue(get("/metadata").bodyAsText().contains(metadataId))
         }
 
@@ -58,6 +66,7 @@ class ApiTest {
         api {
             val withData = get("/protection-rules/$ruleWithData").bodyAsText()
             assertTrue(withData.contains("\"data\":{\"id\":\"$dataId\""), withData)
+            assertTrue(withData.contains("\"organisations\":[\"111111111\",\"999999999\"]"), withData)
             val without = get("/protection-rules/$ruleWithoutData").bodyAsText()
             assertTrue(without.contains("\"data\":null"), without)
             assertTrue(get("/protection-rules").bodyAsText().contains(ruleWithoutData))

@@ -3,6 +3,7 @@ package no.kartverket.geonorge.yaat
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -24,7 +25,12 @@ class Repository(
                 ?.toPolicy()
         }
 
-    fun data(): List<Data> = transaction(db) { DataEntries.selectAll().map { it.toData() } }
+    fun data(): List<Data> =
+        transaction(db) {
+            val rows = DataEntries.selectAll().toList()
+            val orgs = organisationsFor(rows.map { it[DataEntries.id] })
+            rows.map { it.toData(orgs) }
+        }
 
     fun data(id: Uuid): Data? =
         transaction(db) {
@@ -32,7 +38,7 @@ class Repository(
                 .selectAll()
                 .where { DataEntries.id eq id }
                 .singleOrNull()
-                ?.toData()
+                ?.toData(organisationsFor(listOf(id)))
         }
 
     fun metadata(): List<Metadata> = transaction(db) { MetadataEntries.selectAll().map { it.toMetadata() } }
@@ -46,10 +52,27 @@ class Repository(
                 ?.toMetadata()
         }
 
-    fun protectionRules(): List<ProtectionRule> = transaction(db) { rulesQuery().map { it.toRule() } }
+    fun protectionRules(): List<ProtectionRule> = transaction(db) { rulesFrom(rulesQuery().toList()) }
 
     fun protectionRule(id: Uuid): ProtectionRule? =
-        transaction(db) { rulesQuery().where { ProtectionRules.id eq id }.singleOrNull()?.toRule() }
+        transaction(db) { rulesFrom(rulesQuery().where { ProtectionRules.id eq id }.toList()).singleOrNull() }
+
+    private fun rulesFrom(rows: List<ResultRow>): List<ProtectionRule> {
+        val orgs = organisationsFor(rows.mapNotNull { it[ProtectionRules.dataId] })
+        return rows.map { it.toRule(orgs) }
+    }
+
+    private fun organisationsFor(dataIds: List<Uuid>): Map<Uuid, List<String>> =
+        if (dataIds.isEmpty()) {
+            emptyMap()
+        } else {
+            DataOrganisations
+                .join(Organisations, JoinType.INNER, DataOrganisations.organisationId, Organisations.id)
+                .selectAll()
+                .where { DataOrganisations.dataId inList dataIds }
+                .orderBy(Organisations.orgnumber)
+                .groupBy({ it[DataOrganisations.dataId] }, { it[Organisations.orgnumber] })
+        }
 
     private fun rulesQuery() =
         ProtectionRules
@@ -60,15 +83,16 @@ class Repository(
 
     private fun ResultRow.toPolicy() = Policy(this[Policies.id].toString(), this[Policies.name])
 
-    private fun ResultRow.toData() = Data(this[DataEntries.id].toString(), this[DataEntries.name])
+    private fun ResultRow.toData(orgs: Map<Uuid, List<String>>) =
+        Data(this[DataEntries.id].toString(), this[DataEntries.name], orgs[this[DataEntries.id]].orEmpty())
 
     private fun ResultRow.toMetadata() = Metadata(this[MetadataEntries.id].toString())
 
-    private fun ResultRow.toRule() =
+    private fun ResultRow.toRule(orgs: Map<Uuid, List<String>>) =
         ProtectionRule(
             id = this[ProtectionRules.id].toString(),
             policy = toPolicy(),
-            data = this[ProtectionRules.dataId]?.let { toData() },
+            data = this[ProtectionRules.dataId]?.let { toData(orgs) },
             metadata = toMetadata(),
         )
 }
