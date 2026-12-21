@@ -8,6 +8,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer
 import java.sql.DriverManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ApiTest {
@@ -52,31 +53,30 @@ class ApiTest {
         }
 
     @Test
-    fun listsAndGetsResources() =
+    fun listsPoliciesAndDataWithOrganisations() =
         api {
             assertTrue(get("/policies").bodyAsText().contains("\"name\":\"p\""))
-            assertTrue(get("/policies/$policyId").bodyAsText().contains(policyId))
-            assertTrue(get("/data/$dataId").bodyAsText().contains("\"organisations\":[\"111111111\",\"999999999\"]"))
             assertTrue(get("/data").bodyAsText().contains("\"organisations\":[\"111111111\",\"999999999\"]"))
-            assertTrue(get("/metadata").bodyAsText().contains(metadataId))
         }
 
     @Test
-    fun protectionRuleEmbedsRelationsAndAllowsMissingData() =
+    fun getsMetadataById() =
         api {
-            val withData = get("/protection-rules/$ruleWithData").bodyAsText()
-            assertTrue(withData.contains("\"data\":{\"id\":\"$dataId\""), withData)
-            assertTrue(withData.contains("\"organisations\":[\"111111111\",\"999999999\"]"), withData)
-            val without = get("/protection-rules/$ruleWithoutData").bodyAsText()
-            assertTrue(without.contains("\"data\":null"), without)
-            assertTrue(get("/protection-rules").bodyAsText().contains(ruleWithoutData))
+            assertTrue(get("/metadata/$metadataId").bodyAsText().contains(metadataId))
+            assertEquals(HttpStatusCode.NotFound, get("/metadata/00000000-0000-0000-0000-0000000000ff").status)
+            assertEquals(HttpStatusCode.BadRequest, get("/metadata/not-a-uuid").status)
         }
 
     @Test
-    fun missingIsNotFoundAndInvalidIsBadRequest() =
+    fun removedRoutesAreNotFound() =
         api {
-            assertEquals(HttpStatusCode.NotFound, get("/policies/00000000-0000-0000-0000-0000000000ff").status)
-            assertEquals(HttpStatusCode.BadRequest, get("/policies/not-a-uuid").status)
+            listOf(
+                "/policies/$policyId",
+                "/data/$dataId",
+                "/metadata",
+                "/protection-rules",
+                "/protection-rules/$ruleWithData",
+            ).forEach { assertEquals(HttpStatusCode.NotFound, get(it).status, it) }
         }
 
     @Test
@@ -85,6 +85,7 @@ class ApiTest {
             assertEquals(HttpStatusCode.OK, get("/swagger").status)
             assertEquals(HttpStatusCode.OK, get("/swagger/index.html").status)
             val spec = get("/swagger/documentation.yaml").bodyAsText()
-            assertTrue(spec.contains("/protection-rules/{id}"), spec)
+            listOf("\"/policies\"", "\"/data\"", "\"/metadata/{id}\"").forEach { assertTrue(spec.contains(it), spec) }
+            assertFalse(spec.contains("protection-rules") || spec.contains("/swagger/"), spec)
         }
 }

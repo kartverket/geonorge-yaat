@@ -32,13 +32,18 @@ fun Application.configureRouting(repository: Repository) {
     routing {
         swaggerUI("/swagger") {
             info = OpenApiInfo("YAAT API", "1.0.0")
-            source = OpenApiDocSource.Routing(ContentType.Application.Json) { routingRoot.descendants() }
+            source =
+                OpenApiDocSource.Routing(ContentType.Application.Json) {
+                    routingRoot.descendants().filterNot {
+                        "/swagger" in
+                            it.toString()
+                    }
+                }
         }
         get("/swagger/index.html") { call.respondRedirect("/swagger") }
-        resource("/policies", repository::policies, repository::policy)
-        resource("/data", repository::data, repository::data)
-        resource("/metadata", repository::metadata, repository::metadata)
-        resource("/protection-rules", repository::protectionRules, repository::protectionRule)
+        listRoute("/policies", repository::policies)
+        listRoute("/data", repository::data)
+        byIdRoute("/metadata", repository::metadata)
 
         get("/") {
             call.respondText(
@@ -71,11 +76,9 @@ fun Application.configureRouting(repository: Repository) {
     }
 }
 
-@OptIn(ExperimentalUuidApi::class)
-private inline fun <reified T : Any> Route.resource(
+private inline fun <reified T : Any> Route.listRoute(
     path: String,
     crossinline list: () -> List<T>,
-    crossinline find: (Uuid) -> T?,
 ) {
     get(path) { call.respond(list()) }.describe {
         summary = "List $path"
@@ -86,6 +89,13 @@ private inline fun <reified T : Any> Route.resource(
             }
         }
     }
+}
+
+@OptIn(ExperimentalUuidApi::class)
+private inline fun <reified T : Any> Route.byIdRoute(
+    path: String,
+    crossinline find: (Uuid) -> T?,
+) {
     get("$path/{id}") {
         val id = Uuid.parse(call.parameters["id"].orEmpty())
         call.respondOrNotFound(find(id))

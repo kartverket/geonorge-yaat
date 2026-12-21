@@ -19,11 +19,3 @@ data class Data(
 data class Metadata(
     val id: String,
 )
-
-@Serializable
-data class ProtectionRule(
-    val id: String,
-    val policy: Policy,
-    val data: Data?,
-    val metadata: Metadata,
-)
