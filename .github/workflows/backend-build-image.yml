@@ -16,11 +16,11 @@ on:
 
 permissions:
   contents: read
-
+  id-token: write
 env:
   DOCKER_REGISTRY: ghcr.io
   NAME: kartverket/geonorge-yaat
-  # DEPLOY_PATH_DEV: "env/atkv3-dev/geonorge-tilgangsstyring/yaat-version"
+  DEPLOY_PATH_DEV: "env/atkv3-dev/geonorge-tilgangsstyring/yaat-version"
   # DEPLOY_PATH_PROD: "env/atkv3-prod/geonorge-tilgangsstyring/yaat-version"
 
 jobs:
@@ -106,58 +106,40 @@ jobs:
           echo "Tags: ${{ steps.meta.outputs.tags }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Digest: ${{ steps.build_image.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
 
-  run-pharos:
-    name: Run Pharos
+
+  deploy:
+    name: Deploy
     runs-on: ubuntu-latest
+    if: github.ref_name == 'main'
     needs: [build_image]
     permissions:
-      actions: read
-      packages: read
       contents: read
-      security-events: write
+      id-token: write
     steps:
-      - name: "Run Pharos"
-        uses: kartverket/pharos@v0.7.0
+      - uses: octo-sts/action@f603d3be9d8dd9871a265776e625a27b00effe05
+        id: octo-sts
         with:
-          image_url: ${{ env.DOCKER_REGISTRY }}/${{ env.NAME }}:${{ needs.build_image.outputs.short_tag }}
-          trivy_vex: true
-          trivy_category: trivy-backend
+          scope: kartverket/geonorge-apps
+          identity: kartkatalog
 
-  # deploy:
-  #   runs-on: ubuntu-latest
-  #   # needs: [build_image, run-pharos]
-  #   needs: [build_image]
-  #   name: Deploy
-  #   permissions:
-  #     contents: read
-  #     id-token: write
-  #   # if: always() && needs.build_image.result == 'success' && needs.run-pharos.result != 'cancelled' && (github.ref_name == 'dev' || needs.run-pharos.result == 'success')
-  #   steps:
-  #     - uses: octo-sts/action@f603d3be9d8dd9871a265776e625a27b00effe05
-  #       id: octo-sts
-  #       with:
-  #         scope: kartverket/geonorge-apps
-  #         identity: kartkatalog
+      - name: Checkout apps repository
+        uses: actions/checkout@v7
+        with:
+          repository: kartverket/geonorge-apps
+          ref: main
+          token: ${{ steps.octo-sts.outputs.token }}
 
-  #     - name: Checkout apps repository
-  #       uses: actions/checkout@v7
-  #       with:
-  #         repository: kartverket/geonorge-apps
-  #         ref: main
-  #         token: ${{ steps.octo-sts.outputs.token }}
+      - name: Git setup for deploy
+        run: |
+          git config --global user.email "${{ needs.build_image.outputs.commit_author_email }}"
+          git config --global user.name "${{ needs.build_image.outputs.commit_author_name }}"
 
-  #     - name: Git setup for deploy
-  #       run: |
-  #         git config --global user.email "${{ needs.build_image.outputs.commit_author_email }}"
-  #         git config --global user.name "${{ needs.build_image.outputs.commit_author_name }}"
-
-  #     - name: Update deployment
-  #       env:
-  #         COMMIT_MESSAGE: ${{ needs.build_image.outputs.commit_message }}
-  #         IMAGE: "${{ env.DOCKER_REGISTRY }}/${{ env.NAME }}:${{ needs.build_image.outputs.short_tag }}"
-  #       run: |
-  #         echo "\"${IMAGE}\"" > "${{ env.DEPLOY_PATH_DEV }}"
-  #         echo "\"${IMAGE}\"" > "${{ env.DEPLOY_PATH_PROD }}"
-  #         git add .
-  #         git commit -m "$COMMIT_MESSAGE"
-  #         git push
+      - name: Update deployment
+        env:
+          COMMIT_MESSAGE: ${{ needs.build_image.outputs.commit_message }}
+          IMAGE: "${{ env.DOCKER_REGISTRY }}/${{ env.NAME }}:${{ needs.build_image.outputs.short_tag }}"
+        run: |
+          echo "\"${IMAGE}\"" > "${{ env.DEPLOY_PATH_DEV }}"
+          git add .
+          git commit -m "$COMMIT_MESSAGE"
+          git push

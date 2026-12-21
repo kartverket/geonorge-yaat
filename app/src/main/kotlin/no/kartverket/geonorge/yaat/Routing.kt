@@ -23,6 +23,11 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 fun Application.configureRouting(repository: Repository) {
+    val rootText =
+        checkNotNull(javaClass.classLoader.getResource("root.txt")) {
+            "Missing root response resource"
+        }.readText()
+
     install(ContentNegotiation) { json() }
     install(StatusPages) {
         exception<IllegalArgumentException> { call, _ ->
@@ -46,32 +51,7 @@ fun Application.configureRouting(repository: Repository) {
         byIdRoute("/metadata", repository::metadata)
 
         get("/") {
-            call.respondText(
-                """
-       **** Y A A S  Q U E E N ****
-
-                 .-“”"“-.
-                /  _  _  \
-               |  ◕  ◕   |
-               |    ᴗ     |
-                \  \__/  /
-                 ‘------’
-                 /|    |\
-                / |    | \
-               /  |    |  \
-                  |    |
-                 /      \
-                /________\
-
-            .----------------.
-           /                  \
-          |     YAS YAAT!     |
-           \                  /
-            ‘----------------’
-
-         SLAY THE GEOSPATIAL DATA                        
-            """,
-            )
+            call.respondText(rootText)
         }
     }
 }
