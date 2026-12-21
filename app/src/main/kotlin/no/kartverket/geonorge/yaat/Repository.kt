@@ -11,19 +11,28 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalUuidApi::class)
-class Repository(
-    private val db: Database,
-) {
-    fun policies(): List<Policy> = transaction(db) { Policies.selectAll().map { it.toPolicy() } }
+interface Repository {
+    fun policies(): List<Policy>
 
-    fun data(): List<Data> =
+    fun data(): List<Data>
+
+    fun metadata(id: Uuid): Metadata?
+}
+
+@OptIn(ExperimentalUuidApi::class)
+class ExposedRepository(
+    private val db: Database,
+) : Repository {
+    override fun policies(): List<Policy> = transaction(db) { Policies.selectAll().map { it.toPolicy() } }
+
+    override fun data(): List<Data> =
         transaction(db) {
             val rows = DataEntries.selectAll().toList()
             val orgs = organisationsFor(rows.map { it[DataEntries.id] })
             rows.map { it.toData(orgs) }
         }
 
-    fun metadata(id: Uuid): Metadata? =
+    override fun metadata(id: Uuid): Metadata? =
         transaction(db) {
             MetadataEntries
                 .selectAll()

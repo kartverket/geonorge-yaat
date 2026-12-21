@@ -1,16 +1,18 @@
 package no.kartverket.geonorge.yaat
 
+import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
-import org.testcontainers.postgresql.PostgreSQLContainer
-import java.sql.DriverManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
+@OptIn(ExperimentalUuidApi::class)
 class ApiTest {
     private val policyId = "00000000-0000-0000-0000-000000000001"
     private val dataId = "00000000-0000-0000-0000-000000000002"
@@ -18,35 +20,26 @@ class ApiTest {
     private val ruleWithData = "00000000-0000-0000-0000-000000000004"
     private val ruleWithoutData = "00000000-0000-0000-0000-000000000005"
 
-    companion object {
-        private val postgres = PostgreSQLContainer("postgres:17-alpine").apply { start() }
-        private val repository =
-            Repository(connectDatabase(DatabaseConfig(postgres.jdbcUrl, postgres.username, postgres.password))).also {
-                DriverManager.getConnection(postgres.jdbcUrl, postgres.username, postgres.password).use { c ->
-                    c.createStatement().execute(
-                        """
-                        INSERT INTO policy VALUES ('00000000-0000-0000-0000-000000000001', 'p');
-                        INSERT INTO data VALUES ('00000000-0000-0000-0000-000000000002', 'd');
-                        INSERT INTO organisation (id, orgnumber) VALUES
-                          ('00000000-0000-0000-0000-0000000000a1', '999999999'),
-                          ('00000000-0000-0000-0000-0000000000a2', '111111111');
-                        INSERT INTO organisation (orgnumber) VALUES ('222222222');
-                        INSERT INTO data_organisation VALUES
-                          ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a1'),
-                          ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a2');
-                        INSERT INTO metadata VALUES ('00000000-0000-0000-0000-000000000003');
-                        INSERT INTO protection_rule VALUES
-                          ('00000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000001',
-                           '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000003'),
-                          ('00000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000001',
-                           NULL, '00000000-0000-0000-0000-000000000003');
-                        """.trimIndent(),
-                    )
-                }
-            }
-    }
+    private val policy = Policy(policyId, "p")
+    private val metadata =
+        Metadata(
+            metadataId,
+            listOf(
+                ProtectionRule(ruleWithData, policy, dataId),
+                ProtectionRule(ruleWithoutData, policy, null),
+            ),
+        )
 
-    private fun api(block: suspend io.ktor.client.HttpClient.() -> Unit) =
+    private val repository =
+        object : Repository {
+            override fun policies() = listOf(policy)
+
+            override fun data() = listOf(Data(dataId, "d", listOf("111111111", "999999999")))
+
+            override fun metadata(id: Uuid) = metadata.takeIf { it.id == id.toString() }
+        }
+
+    private fun api(block: suspend HttpClient.() -> Unit) =
         testApplication {
             application { configureRouting(repository) }
             client.block()
@@ -60,7 +53,7 @@ class ApiTest {
         }
 
     @Test
-    fun getsMetadataById() =
+    fun getsMetadataWithProtectionRules() =
         api {
             val body = get("/metadata/$metadataId").bodyAsText()
             assertTrue(body.contains("\"id\":\"$ruleWithData\""), body)
@@ -68,6 +61,11 @@ class ApiTest {
             assertTrue(body.contains("\"policy\":{\"id\":\"$policyId\",\"name\":\"p\"}"), body)
             assertTrue(body.contains("\"dataId\":\"$dataId\""), body)
             assertTrue(body.contains("\"dataId\":null"), body)
+        }
+
+    @Test
+    fun metadataMissingIsNotFoundAndInvalidIsBadRequest() =
+        api {
             assertEquals(HttpStatusCode.NotFound, get("/metadata/00000000-0000-0000-0000-0000000000ff").status)
             assertEquals(HttpStatusCode.BadRequest, get("/metadata/not-a-uuid").status)
         }
