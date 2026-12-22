@@ -120,7 +120,7 @@ jobs:
         id: octo-sts
         with:
           scope: kartverket/geonorge-apps
-          identity: geonorge-yaat
+          identity: yaat
 
       - name: Checkout apps repository
         uses: actions/checkout@v7
